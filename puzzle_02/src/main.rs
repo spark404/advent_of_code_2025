@@ -43,9 +43,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+fn split_by_len(s: &str, len: usize) -> Vec<&str> {
+    let (a, b) = s.split_at(len);
+    let mut parts = vec![a];
+    if b.len() > len {
+        let mut more_parts = split_by_len(b, len);
+        parts.append(more_parts.as_mut());
+    } else {
+        parts.push(b);
+    }
+    parts
+}
+
 fn find_repeating_pattern(s: &str) -> bool {
-    let (a, b) = s.split_at(s.len() / 2);
-    a == b
+    if s.len() % 2 != 0 {
+        return false;
+    }
+
+    let result = split_by_len(s, s.len() / 2);
+    let Some(pattern) = result.first() else {
+        return false;
+    };
+
+    for part in result.iter().skip(1) {
+        if part != pattern {
+            return false;
+        }
+    }
+
+    true
 }
 
 #[cfg(test)]
@@ -58,5 +84,14 @@ mod tests {
         assert!(!find_repeating_pattern("1234"));
         assert!(find_repeating_pattern("9999"));
         assert!(!find_repeating_pattern("1231234"));
+    }
+
+    #[test]
+    fn test_split_by_len() {
+        let result = split_by_len("12345678", 2);
+        assert_eq!(result, vec!["12", "34", "56", "78"]);
+
+        let result = split_by_len("abcdef", 3);
+        assert_eq!(result, vec!["abc", "def"]);
     }
 }
