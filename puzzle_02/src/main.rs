@@ -17,7 +17,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let f = File::open(args.input)?;
     let mut reader = BufReader::new(f);
     let mut buffer = String::new();
-    reader.read_to_string(&mut buffer);
+    let _ = reader.read_to_string(&mut buffer);
 
     let ranges = buffer.split(',').map(|instruction| {
         instruction.split('-').collect::<Vec<&str>>()
@@ -43,32 +43,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn split_by_len(s: &str, len: usize) -> Vec<&str> {
-    let (a, b) = s.split_at(len);
-    let mut parts = vec![a];
-    if b.len() > len {
-        let mut more_parts = split_by_len(b, len);
-        parts.append(more_parts.as_mut());
-    } else {
-        parts.push(b);
-    }
-    parts
-}
-
 fn find_repeating_pattern(s: &str) -> bool {
-    for pattern_len in 1..=(s.len() / 2) {
-        let result = split_by_len(s, pattern_len);
-        let Some(pattern) = result.first() else {
-            continue;
-        };
-
-        if result.iter().find(|x| *x != pattern).is_none() {
-            return true;
-        }
+    if s.is_empty() {
+        return false;
     }
-
-    false
+    // Duplicate the string and search for s inside the middle slice.
+    // If s is made of a smaller repeating pattern, it will appear in (s + s)[1..(2*s.len()-1)].
+    let ss = format!("{}{}", s, s);
+    ss.get(1..ss.len().saturating_sub(1))
+        .map_or(false, |inner| inner.contains(s))
 }
+
 
 #[cfg(test)]
 mod tests {
@@ -81,14 +66,5 @@ mod tests {
         assert!(find_repeating_pattern("9999"));
         assert!(!find_repeating_pattern("1231234"));
         assert!(find_repeating_pattern("999"));
-    }
-
-    #[test]
-    fn test_split_by_len() {
-        let result = split_by_len("12345678", 2);
-        assert_eq!(result, vec!["12", "34", "56", "78"]);
-
-        let result = split_by_len("abcdef", 3);
-        assert_eq!(result, vec!["abc", "def"]);
     }
 }
