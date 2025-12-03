@@ -32,7 +32,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for num in range_start..=range_end {
             let num_str = num.to_string();
             if find_repeating_pattern(&num_str) {
-                println!("  Found matching halves: {}", num);
+                println!("  Found repeating pattern: {}", num);
                 sum += num as u64;
             }
         }
@@ -56,22 +56,18 @@ fn split_by_len(s: &str, len: usize) -> Vec<&str> {
 }
 
 fn find_repeating_pattern(s: &str) -> bool {
-    if s.len() % 2 != 0 {
-        return false;
-    }
+    for pattern_len in 1..=(s.len() / 2) {
+        let result = split_by_len(s, pattern_len);
+        let Some(pattern) = result.first() else {
+            continue;
+        };
 
-    let result = split_by_len(s, s.len() / 2);
-    let Some(pattern) = result.first() else {
-        return false;
-    };
-
-    for part in result.iter().skip(1) {
-        if part != pattern {
-            return false;
+        if result.iter().find(|x| *x != pattern).is_none() {
+            return true;
         }
     }
 
-    true
+    false
 }
 
 #[cfg(test)]
@@ -79,11 +75,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_find_repeating_halves() {
+    fn test_find_repeating_pattern() {
         assert!(find_repeating_pattern("1212"));
         assert!(!find_repeating_pattern("1234"));
         assert!(find_repeating_pattern("9999"));
         assert!(!find_repeating_pattern("1231234"));
+        assert!(find_repeating_pattern("999"));
     }
 
     #[test]
